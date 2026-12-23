@@ -1,0 +1,6 @@
+.env
+.env.*
+
+# Estado local de Obsidian: cambia en cada ordenador
+.obsidian/workspace*.json
+.trash/

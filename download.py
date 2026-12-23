@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Prepara este espacio de trabajo: comprueba herramientas y descarga proyectos.
+"""Prepara este espacio de trabajo: herramientas, base de conocimiento y proyectos.
 
   python3 download.py                      comprueba todo y descarga lo de proyectos.txt
   python3 download.py URL [URL ...]        descarga esos repositorios
   python3 download.py --nuevo tfg          crea un proyecto vacío con su propio git
+  python3 download.py --notas tfg          crea las notas que falten de un proyecto que ya existe
   python3 download.py --comprobar          solo comprueba, no cambia nada
 
 En Windows, usa py en lugar de python3.
 
 Se puede ejecutar varias veces: nunca sobrescribe ni borra nada.
+Las notas de cada proyecto van en conocimiento/, no dentro de su repositorio.
 Solo necesita Python 3.8+ y git. No instala programas ni sube nada a GitHub.
 """
 import argparse
@@ -22,7 +24,13 @@ RAIZ = Path(__file__).resolve().parent
 PROYECTOS = RAIZ / "proyectos"
 PLANTILLA = RAIZ / "plantilla-proyecto"
 LISTA = RAIZ / "proyectos.txt"
-NOTAS = ["docs/contexto.md", "docs/plan.md", "docs/decisiones.md"]
+BOVEDA = RAIZ / "conocimiento"
+PLANTILLA_BOVEDA = RAIZ / "plantilla-conocimiento" / "boveda"
+PLANTILLA_NOTAS = RAIZ / "plantilla-conocimiento" / "proyecto"
+
+# Windows no admite estos nombres, tampoco con extensión (con.txt)
+RESERVADOS_WINDOWS = {"con", "prn", "aux", "nul"} | {p + n for p in ("com", "lpt") for n in "123456789¹²³"}
+NOMBRE_SISTEMA = "sistema_multiagente"  # sus notas son las del propio sistema de agentes
 
 AYUDA = {
     "git": "https://git-scm.com/downloads",
@@ -68,7 +76,8 @@ def comprobar():
     if gh and ejecutar(gh, "auth", "status")[0] != 0:
         print("  [falta] sesión de GitHub -> gh auth login")
 
-    faltan = [r for r in ("CLAUDE.md", ".claude/settings.json", ".claude/agents/pm.md", "plantilla-proyecto")
+    faltan = [r for r in ("CLAUDE.md", ".claude/settings.json", ".claude/agents/pm.md", "plantilla-proyecto",
+                          "plantilla-conocimiento")
               if not (RAIZ / r).exists()]
     for ruta in faltan:
         print(f"  [falta] {ruta} -> vuelve a clonar el repositorio de los agentes")
@@ -95,6 +104,11 @@ def normalizar(url):
 def validar_nombre(nombre):
     if not re.fullmatch(r"\w[\w.-]*", nombre):
         raise ErrorProyecto(f"nombre no válido: {ocultar(nombre)!r} (usa letras, números, guiones y puntos)")
+    otro = "Elige otro; para un repositorio, en proyectos.txt: URL otro-nombre"
+    if nombre.endswith(".") or nombre.split(".")[0].lower() in RESERVADOS_WINDOWS:
+        raise ErrorProyecto(f"nombre no válido en Windows: {nombre!r}. {otro}")
+    if nombre.lower() == NOMBRE_SISTEMA:
+        raise ErrorProyecto(f"{nombre!r} está reservado para las notas del propio sistema de agentes. {otro}")
     return nombre
 
 
@@ -112,28 +126,63 @@ def es_repo_propio(carpeta):
     return codigo == 0 and Path(raiz).resolve() == carpeta.resolve()
 
 
-def crear_notas(carpeta, privadas=True):
-    """Copia las notas que falten y, si son privadas, las oculta solo en esta copia."""
-    creadas = []
-    for ruta in NOTAS:
-        destino = carpeta / ruta
-        if not destino.exists():
-            destino.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(PLANTILLA / ruta, destino)
-            creadas.append(ruta)
-    if creadas and privadas:
-        _, ruta = git(carpeta, "rev-parse", "--git-path", "info/exclude")
-        exclude = carpeta / ruta  # si la ruta es absoluta, se queda con ella
-        exclude.parent.mkdir(parents=True, exist_ok=True)
-        previo = exclude.read_text(encoding="utf-8") if exclude.exists() else ""
-        nuevas = [f"/{r}" for r in creadas if f"/{r}" not in previo.splitlines()]
-        if nuevas:
-            separador = "" if not previo or previo.endswith("\n") else "\n"
-            exclude.write_text(previo + separador + "\n".join(nuevas) + "\n", encoding="utf-8")
-    return creadas
+def iniciar_git(carpeta):
+    if git(carpeta, "init")[0] != 0 or git(carpeta, "symbolic-ref", "HEAD", "refs/heads/main")[0] != 0:
+        raise ErrorProyecto(f"git init ha fallado en {carpeta}. Los archivos están, pero sin repositorio propio")
 
 
-def descargar(url, nombre=None, privadas=True):
+def copiar_lo_que_falta(plantilla, destino, cambios=None):
+    """Copia los archivos que no existan, sin sobrescribir. Devuelve cuántos ha creado."""
+    creados = 0
+    for origen in sorted(plantilla.rglob("*")):
+        archivo = destino / origen.relative_to(plantilla)
+        if origen.is_dir() or archivo.exists():
+            continue
+        texto = origen.read_text(encoding="utf-8")
+        for marca, valor in (cambios or {}).items():
+            texto = texto.replace(marca, valor)
+        archivo.parent.mkdir(parents=True, exist_ok=True)
+        archivo.write_bytes(texto.encode("utf-8"))  # en bytes, para no cambiar los saltos de línea
+        creados += 1
+    return creados
+
+
+def crear_boveda():
+    """Crea conocimiento/ con su propio git, o completa lo que le falte."""
+    creados = copiar_lo_que_falta(PLANTILLA_BOVEDA, BOVEDA)
+    # Sin git propio, git actuaría sobre el repositorio de los agentes.
+    sin_git = not es_repo_propio(BOVEDA)
+    if sin_git:
+        iniciar_git(BOVEDA)
+    if creados or sin_git:
+        print("\nconocimiento\n  base de conocimiento preparada, con su propio git")
+
+
+def crear_notas(nombre, repositorio="PENDIENTE"):
+    """Crea en la base de conocimiento las notas del proyecto que falten."""
+    cambios = {"{{nombre}}": nombre, "{{repositorio}}": repositorio}
+    if copiar_lo_que_falta(PLANTILLA_NOTAS, BOVEDA / "projects" / nombre, cambios):
+        print(f"  notas en conocimiento/projects/{nombre}/")
+    else:
+        print("  ya tenía todas sus notas")
+
+
+def completar_notas(nombre):
+    """Crea las notas que falten de un proyecto que ya está en proyectos/, tenga remoto o no."""
+    carpeta = PROYECTOS / validar_nombre(nombre)
+    print(f"\n{nombre}")
+    if not carpeta.is_dir():
+        raise ErrorProyecto(f"proyectos/{nombre} no existe")
+    url = "PENDIENTE"
+    if es_repo_propio(carpeta):
+        try:
+            url = normalizar(git(carpeta, "config", "--get", "remote.origin.url")[1])
+        except ErrorProyecto:
+            pass  # sin remoto, o con credenciales que no deben acabar en una nota
+    crear_notas(nombre, url)
+
+
+def descargar(url, nombre=None):
     url = normalizar(url)
     nombre = validar_nombre(nombre or re.split(r"[/:]", re.sub(r"(\.git)?/*$", "", url))[-1])
     carpeta = PROYECTOS / nombre
@@ -151,20 +200,19 @@ def descargar(url, nombre=None, privadas=True):
         if ejecutar("git", "clone", "--", url, str(carpeta), mostrar=True)[0] != 0:
             raise ErrorProyecto("no se ha podido clonar. Revisa la URL y tu acceso (gh auth login)")
         print("  descargado")
-    creadas = crear_notas(carpeta, privadas)
-    if creadas:
-        print(f"  notas creadas{' (privadas, no se suben)' if privadas else ''}: {', '.join(creadas)}")
+    crear_notas(nombre, url)
 
 
 def crear(nombre):
     carpeta = PROYECTOS / validar_nombre(nombre)
     print(f"\n{nombre}")
     if carpeta.exists():
-        raise ErrorProyecto(f"proyectos/{nombre} ya existe. No la toco")
+        raise ErrorProyecto(f"proyectos/{nombre} ya existe. No la toco. "
+                            f"Para crear las notas que le falten: download.py --notas {nombre}")
     shutil.copytree(PLANTILLA, carpeta)
-    if git(carpeta, "init")[0] != 0 or git(carpeta, "symbolic-ref", "HEAD", "refs/heads/main")[0] != 0:
-        raise ErrorProyecto("la carpeta se ha creado, pero git init ha fallado")
+    iniciar_git(carpeta)
     print("  creado con su propio git. Todavía no está en GitHub")
+    crear_notas(nombre)
 
 
 def leer_lista():
@@ -187,7 +235,8 @@ def main():
     p = argparse.ArgumentParser(description="Prepara el espacio de trabajo y descarga proyectos.")
     p.add_argument("urls", nargs="*", help="repositorios: URL o usuario/repo")
     p.add_argument("--nuevo", metavar="NOMBRE", action="append", default=[], help="crea un proyecto vacío")
-    p.add_argument("--subir-notas", action="store_true", help="no oculta las notas de los agentes a git")
+    p.add_argument("--notas", metavar="NOMBRE", action="append", default=[],
+                   help="crea las notas que falten de un proyecto que ya existe")
     p.add_argument("--comprobar", action="store_true", help="solo comprueba, sin cambiar nada")
     a = p.parse_args()
 
@@ -197,11 +246,17 @@ def main():
     if a.comprobar:
         return 0
 
-    PROYECTOS.mkdir(exist_ok=True)
-    tareas = [(u, lambda u=u: descargar(u, None, not a.subir_notas)) for u in a.urls]
+    try:
+        PROYECTOS.mkdir(exist_ok=True)
+        crear_boveda()
+    except (ErrorProyecto, OSError) as e:
+        print(f"  [error] {e}")
+        return 1
+    tareas = [(u, lambda u=u: descargar(u)) for u in a.urls]
     tareas += [(n, lambda n=n: crear(n)) for n in a.nuevo]
+    tareas += [(n, lambda n=n: completar_notas(n)) for n in a.notas]
     if not tareas:
-        tareas = [(u, lambda u=u, n=n: descargar(u, n, not a.subir_notas)) for u, n in leer_lista()]
+        tareas = [(u, lambda u=u, n=n: descargar(u, n)) for u, n in leer_lista()]
     if not tareas:
         print("\nNo hay nada que descargar. Pasa una URL o crea proyectos.txt con una por línea.")
         return 0

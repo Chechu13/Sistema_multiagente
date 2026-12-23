@@ -4,6 +4,19 @@
     "commit": "",
     "pr": ""
   },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "h=\"${CLAUDE_PROJECT_DIR}/.claude/hooks/estado_conocimiento.py\"; py -3 \"$h\" 2>/dev/null || python3 \"$h\" 2>/dev/null || python \"$h\" 2>/dev/null || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
   "permissions": {
     "deny": ["Read(**/.env)", "Read(**/.env.*)", "Read(!**/.env.example)"],
     "ask": [

@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 Ámbito: $ARGUMENTS (si está vacío, los cambios recientes).
 
-1. Lee el material, `docs/decisiones.md` y `experimentos/registro.md`.
+1. Lee el material, `conocimiento/projects/<nombre>/metodologia/decisiones.md` y `experimentos/registro.md`.
 2. Haz de tribunal: **una pregunta cada vez**, unas 6 en total, sobre qué hace, por qué así y no de otra forma, qué fallaría si cambia algo, y límites de los resultados.
 3. No des la respuesta en la pregunta. Si fallo, da una pista; si vuelvo a fallar, explícamelo.
 4. No aceptes respuestas vagas: repregunta.

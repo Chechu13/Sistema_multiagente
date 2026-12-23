@@ -1,5 +1,7 @@
 # Contexto
 
+- **Código**: `proyectos/{{nombre}}/`
+- **Repositorio**: {{repositorio}}
 - **Estudios**: PENDIENTE
 - **Proyecto**: PENDIENTE
 - **Pregunta de investigación** (si es un TFG): PENDIENTE
