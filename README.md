@@ -10,7 +10,7 @@ Sistema_multiagente/     <- este repositorio (se comparte)
 ├── INSTALAR.md          guía para que un agente lo configure
 ├── plantilla-proyecto/  lo que se copia en cada proyecto nuevo
 ├── plantilla-conocimiento/  lo que se copia en la base de conocimiento
-├── tests/               pruebas del aviso de inicio y de las notas
+├── tests/               pruebas del aviso de inicio y de download.py
 ├── conocimiento/        <- ignorado por git, repositorio propio
 └── proyectos/           <- ignorado por git
     ├── tfg/             repositorio propio
@@ -22,7 +22,7 @@ Necesitas Python 3.8+, git y [Claude Code](https://code.claude.com/docs/en/setup
 
 1. Clona este repositorio y entra en la carpeta.
 2. Prepara tus proyectos de una de estas dos formas:
-   - **Con el script**: `python3 download.py URL1 URL2` (en Windows, `py download.py ...`). Comprueba las herramientas y clona tus repositorios. También acepta `usuario/repo`, y `--nuevo nombre` para empezar uno vacío.
+   - **Con el script**: `python3 download.py URL1 URL2` (en Windows, `py download.py ...`). Comprueba las herramientas y clona tus repositorios. También acepta `usuario/repo`, y `--nuevo nombre` para empezar uno vacío (ver [Proyectos nuevos](#proyectos-nuevos)).
    - **Con un agente**: abre `claude` y escribe "sigue INSTALAR.md". Te guía y resuelve los fallos.
 3. Ejecuta `claude` **en la raíz**, no dentro de un proyecto, y escribe `/nuevo-proyecto <nombre>` para configurarlo.
 
@@ -31,6 +31,23 @@ El script no modifica los repositorios que clona: las notas de los agentes van e
 Si vienes de la versión anterior, mueve a mano tus `contexto.md`, `plan.md` y `decisiones.md` de `docs/` a `conocimiento/projects/<nombre>/` (el plan, a `tasks/`; los otros dos, a `metodologia/`), en lugar de los vacíos que crea el script.
 
 Para trabajar, di el proyecto: "vamos con el tfg". Para actualizar los agentes: `git pull` en la raíz; no toca tus proyectos.
+
+## Proyectos nuevos
+`python3 download.py --nuevo tfg` crea esta base, con su propio git:
+
+```
+tfg/
+├── .github/workflows/tests.yml  pasa los tests en GitHub
+├── data/                        su contenido no se sube
+├── notebooks/
+├── reports/                     experiments.md y bibliography/
+├── scripts/
+├── src/
+├── tests/
+└── .gitignore, README.md, pyproject.toml
+```
+
+Añade carpetas opcionales con `--con`, que se puede repetir: `--nuevo tfg --con prompts --con configs`. Admite `prompts`, `configs`, `models` (su contenido no se sube) y `results`. Para usar el proyecto hace falta [uv](https://docs.astral.sh/uv/).
 
 ## Base de conocimiento
 `conocimiento/` guarda las notas en Markdown. Se crea sola con `download.py`.

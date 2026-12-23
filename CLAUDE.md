@@ -7,7 +7,7 @@ Estas reglas valen para todos los agentes.
 ## Varios repositorios
 - Esta carpeta es el repositorio de los agentes. Cada carpeta de `proyectos/` es un repositorio de GitHub distinto, y este los ignora. `conocimiento/`, la base de conocimiento, también es un repositorio aparte e ignorado.
 - Se trabaja sobre un **proyecto activo**: `proyectos/<nombre>/`. No toques otros proyectos ni los archivos de la raíz salvo que el encargo lo pida.
-- `experimentos/...` y `bibliografia/...` son rutas relativas al proyecto activo. Las que empiezan por `conocimiento/` parten de la raíz, y `<nombre>` es el del proyecto activo.
+- `reports/...` y `results/...` son rutas relativas al proyecto activo. Las que empiezan por `conocimiento/` parten de la raíz, y `<nombre>` es el del proyecto activo.
 - Busca siempre indicando la carpeta (`proyectos/<nombre>` o `conocimiento`). Desde la raíz, las búsquedas se saltan las dos porque están en `.gitignore`, y parece que no hay nada.
 - Usa `git -C proyectos/<nombre> ...`. Un `git` sin eso actúa sobre el repositorio de los agentes.
 - Ejecuta el código desde la carpeta del proyecto, con su propio entorno virtual.
@@ -31,8 +31,9 @@ Reglas:
 - Las notas de un proyecto no se copian a otro ni a la metodología general sin que el estudiante lo pida.
 
 ## Archivos en el repositorio de cada proyecto
-- `experimentos/registro.md`: resultados de cada experimento.
-- `bibliografia/`: `refs.bib` y una nota por fuente en `notas/`.
+- `reports/experiments.md`: resultados de cada experimento.
+- `reports/bibliography/`: `refs.bib` y una nota por fuente en `notes/`.
+- Compatibilidad: si un proyecto tiene `experimentos/registro.md` o `bibliografia/`, usa esas rutas para todo: registro, salidas en `experimentos/<id>/` y notas en `bibliografia/notas/`. Si no tiene registro, consulta los resultados donde diga su `contexto.md` y propón crear `reports/experiments.md` antes de registrar uno nuevo.
 
 ## Decisiones
 - Las decisiones de diseño son del estudiante. Propón opciones y, cuando elija, se anota en el `decisiones.md` del proyecto con su motivo.
@@ -41,7 +42,7 @@ Reglas:
 
 ## Rigor
 - No inventes referencias, cifras ni resultados. Si no lo has comprobado, escribe `[SIN VERIFICAR]`.
-- Toda cifra de la memoria debe salir de una fila de `experimentos/registro.md`.
+- Toda cifra de la memoria debe salir de una fila de `reports/experiments.md`.
 - Ajusta prompts e hiperparámetros solo con train/dev. El conjunto de test se usa al final.
 - En experimentos, fija y anota semilla, versión del modelo, prompt, datos y commit.
 - Nunca escribas claves de API en el código: van en `.env`, que está en `.gitignore`.

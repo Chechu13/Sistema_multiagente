@@ -4,6 +4,8 @@
   python3 download.py                      comprueba todo y descarga lo de proyectos.txt
   python3 download.py URL [URL ...]        descarga esos repositorios
   python3 download.py --nuevo tfg          crea un proyecto vacío con su propio git
+  python3 download.py --nuevo tfg --con prompts --con configs
+                                           lo mismo, con carpetas opcionales
   python3 download.py --notas tfg          crea las notas que falten de un proyecto que ya existe
   python3 download.py --comprobar          solo comprueba, no cambia nada
 
@@ -18,11 +20,15 @@ import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
 PROYECTOS = RAIZ / "proyectos"
 PLANTILLA = RAIZ / "plantilla-proyecto"
+CARPETAS_OPCIONALES = ("prompts", "configs", "models", "results")
+# Aparecen al ejecutar algo dentro de una plantilla; no se copian
+CACHES = {"__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache", ".ipynb_checkpoints", ".venv", "venv"}
 LISTA = RAIZ / "proyectos.txt"
 BOVEDA = RAIZ / "conocimiento"
 PLANTILLA_BOVEDA = RAIZ / "plantilla-conocimiento" / "boveda"
@@ -36,6 +42,11 @@ AYUDA = {
     "git": "https://git-scm.com/downloads",
     "claude": "https://code.claude.com/docs/en/setup",
     "gh": "https://cli.github.com",
+    "uv": "https://docs.astral.sh/uv/getting-started/installation/",
+}
+OPCIONALES = {
+    "gh": "para PR, issues y crear repos",
+    "uv": "para usar los proyectos creados con --nuevo",
 }
 
 
@@ -64,7 +75,7 @@ def comprobar():
         if shutil.which(nombre):
             print(f"  [ok]    {nombre}")
         else:
-            nota = " (opcional: hace falta para PR, issues y crear repos)" if nombre == "gh" else ""
+            nota = f" (opcional: hace falta {OPCIONALES[nombre]})" if nombre in OPCIONALES else ""
             print(f"  [falta] {nombre}{nota} -> {enlace}")
 
     if not shutil.which("git"):
@@ -126,6 +137,13 @@ def es_repo_propio(carpeta):
     return codigo == 0 and Path(raiz).resolve() == carpeta.resolve()
 
 
+def exigir_repo_propio(carpeta):
+    """crear() inicia git al final: si falta, puede que la creación se quedara a medias."""
+    if not es_repo_propio(carpeta):
+        raise ErrorProyecto(f"proyectos/{carpeta.name} existe, pero no tiene repositorio propio y puede estar "
+                            "incompleta. No la toco: revísala tú")
+
+
 def iniciar_git(carpeta):
     if git(carpeta, "init")[0] != 0 or git(carpeta, "symbolic-ref", "HEAD", "refs/heads/main")[0] != 0:
         raise ErrorProyecto(f"git init ha fallado en {carpeta}. Los archivos están, pero sin repositorio propio")
@@ -135,14 +153,16 @@ def copiar_lo_que_falta(plantilla, destino, cambios=None):
     """Copia los archivos que no existan, sin sobrescribir. Devuelve cuántos ha creado."""
     creados = 0
     for origen in sorted(plantilla.rglob("*")):
-        archivo = destino / origen.relative_to(plantilla)
-        if origen.is_dir() or archivo.exists():
+        relativa = origen.relative_to(plantilla)
+        archivo = destino / relativa
+        if origen.is_dir() or archivo.exists() or CACHES.intersection(relativa.parts):
             continue
-        texto = origen.read_text(encoding="utf-8")
+        # En bytes, para admitir archivos que no sean texto y no cambiar los saltos de línea
+        contenido = origen.read_bytes()
         for marca, valor in (cambios or {}).items():
-            texto = texto.replace(marca, valor)
+            contenido = contenido.replace(marca.encode("utf-8"), valor.encode("utf-8"))
         archivo.parent.mkdir(parents=True, exist_ok=True)
-        archivo.write_bytes(texto.encode("utf-8"))  # en bytes, para no cambiar los saltos de línea
+        archivo.write_bytes(contenido)
         creados += 1
     return creados
 
@@ -173,12 +193,11 @@ def completar_notas(nombre):
     print(f"\n{nombre}")
     if not carpeta.is_dir():
         raise ErrorProyecto(f"proyectos/{nombre} no existe")
-    url = "PENDIENTE"
-    if es_repo_propio(carpeta):
-        try:
-            url = normalizar(git(carpeta, "config", "--get", "remote.origin.url")[1])
-        except ErrorProyecto:
-            pass  # sin remoto, o con credenciales que no deben acabar en una nota
+    exigir_repo_propio(carpeta)
+    try:
+        url = normalizar(git(carpeta, "config", "--get", "remote.origin.url")[1])
+    except ErrorProyecto:
+        url = "PENDIENTE"  # sin remoto, o con credenciales que no deben acabar en una nota
     crear_notas(nombre, url)
 
 
@@ -188,8 +207,7 @@ def descargar(url, nombre=None):
     carpeta = PROYECTOS / nombre
     print(f"\n{nombre}")
     if carpeta.exists():
-        if not es_repo_propio(carpeta):
-            raise ErrorProyecto(f"proyectos/{nombre} existe pero no es un repositorio. No la toco")
+        exigir_repo_propio(carpeta)
         codigo, actual = git(carpeta, "config", "--get", "remote.origin.url")
         if codigo != 0 or not misma_url(actual, url):
             raise ErrorProyecto(
@@ -203,13 +221,26 @@ def descargar(url, nombre=None):
     crear_notas(nombre, url)
 
 
-def crear(nombre):
+def nombre_paquete(nombre):
+    """Adapta el nombre a lo que admite pyproject.toml: letras sin tilde, números y guiones.
+
+    El prefijo evita que un proyecto llamado como una librería (pytest) dependa de sí mismo.
+    """
+    sin_tildes = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", f"proyecto-{sin_tildes}".lower()).strip("-")
+
+
+def crear(nombre, opcionales=()):
     carpeta = PROYECTOS / validar_nombre(nombre)
     print(f"\n{nombre}")
     if carpeta.exists():
+        exigir_repo_propio(carpeta)
         raise ErrorProyecto(f"proyectos/{nombre} ya existe. No la toco. "
                             f"Para crear las notas que le falten: download.py --notas {nombre}")
-    shutil.copytree(PLANTILLA, carpeta)
+    copiar_lo_que_falta(PLANTILLA, carpeta, {"{{nombre}}": nombre, "{{paquete}}": nombre_paquete(nombre)})
+    for opcional in opcionales:
+        (carpeta / opcional).mkdir(exist_ok=True)
+        (carpeta / opcional / ".gitkeep").touch()  # git no guarda carpetas vacías
     iniciar_git(carpeta)
     print("  creado con su propio git. Todavía no está en GitHub")
     crear_notas(nombre)
@@ -235,10 +266,14 @@ def main():
     p = argparse.ArgumentParser(description="Prepara el espacio de trabajo y descarga proyectos.")
     p.add_argument("urls", nargs="*", help="repositorios: URL o usuario/repo")
     p.add_argument("--nuevo", metavar="NOMBRE", action="append", default=[], help="crea un proyecto vacío")
+    p.add_argument("--con", action="append", default=[], choices=CARPETAS_OPCIONALES,
+                   help="añade una carpeta opcional al proyecto de --nuevo; se puede repetir")
     p.add_argument("--notas", metavar="NOMBRE", action="append", default=[],
                    help="crea las notas que falten de un proyecto que ya existe")
     p.add_argument("--comprobar", action="store_true", help="solo comprueba, sin cambiar nada")
     a = p.parse_args()
+    if a.con and not a.nuevo:
+        p.error("--con solo se puede usar junto a --nuevo")
 
     if not comprobar():
         print("\nArregla lo que falta y vuelve a ejecutarlo.")
@@ -253,7 +288,7 @@ def main():
         print(f"  [error] {e}")
         return 1
     tareas = [(u, lambda u=u: descargar(u)) for u in a.urls]
-    tareas += [(n, lambda n=n: crear(n)) for n in a.nuevo]
+    tareas += [(n, lambda n=n: crear(n, a.con)) for n in a.nuevo]
     tareas += [(n, lambda n=n: completar_notas(n)) for n in a.notas]
     if not tareas:
         tareas = [(u, lambda u=u, n=n: descargar(u, n)) for u, n in leer_lista()]

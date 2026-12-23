@@ -9,13 +9,16 @@ Proyecto: $ARGUMENTS (si está vacío, pregunta el nombre).
 
 ## Crear la carpeta
 Usa `download.py`, en la raíz (`python3`; en Windows, `py`):
-- **Nuevo**: `python3 download.py --nuevo <nombre>`, en minúsculas y con guiones.
+- **Nuevo**: pregúntame primero qué tipo de proyecto es, propón las carpetas opcionales y espera mi sí. Después, `python3 download.py --nuevo <nombre> --con <carpeta> --con <carpeta>`, con el nombre en minúsculas y con guiones. Orientación:
+  - LLM o agentes: `prompts`, `configs`, `results`.
+  - Entrenamiento o refuerzo: `configs`, `models`, `results`.
+  - Solo análisis: ninguna.
 - **Repositorio existente**: `python3 download.py URL [URL ...]`. Lo clona sin modificarlo.
 - **Carpeta que ya está en `proyectos/`**: no la crees de nuevo. Si le faltan las notas, ejecuta `python3 download.py --notas <nombre>`.
 
 En los tres casos, el script crea las notas que falten en `conocimiento/projects/<nombre>/`, sin sobrescribir. Avísame de que la bóveda es un repositorio aparte y no tiene copia en GitHub hasta que la suba.
 
-Si es un repositorio existente, lee después su README, el código y los últimos commits para entender en qué punto está. No reorganices nada ni cambies su `.gitignore`. Crea `experimentos/` o `bibliografia/` solo si el trabajo los necesita.
+Si es un repositorio existente, lee después su README, el código y los últimos commits para entender en qué punto está. No reorganices nada ni cambies su `.gitignore`. Crea `reports/` solo si el trabajo la necesita.
 
 ## Configurar
 1. Si hay un enunciado o normativa en la carpeta, léelo primero.
