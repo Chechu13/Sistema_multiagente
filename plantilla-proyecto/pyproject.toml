@@ -1,0 +1,13 @@
+[project]
+name = "{{paquete}}"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=9.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# La raíz del proyecto, para que los tests puedan hacer "from src.modulo import ..."
+pythonpath = ["."]

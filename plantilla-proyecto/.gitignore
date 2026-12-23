@@ -1,7 +1,19 @@
+# Claves
 .env
 .env.*
 !.env.example
+
+# Datos y modelos: solo se sube la carpeta vacía
+/data/*
+!/data/.gitkeep
+/models/*
+!/models/.gitkeep
+
+# Entornos y cachés
 .venv/
+venv/
 __pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .ipynb_checkpoints/
-datos/

@@ -23,6 +23,7 @@ Ejecuta `python3 download.py --comprobar` (en Windows, `py` o, si no existe, `py
 | `git` | https://git-scm.com/downloads. En Windows, instala Git for Windows: los agentes usan su Git Bash |
 | `claude` | https://code.claude.com/docs/en/setup. Requiere una cuenta con acceso a Claude Code; el plan gratuito no lo incluye |
 | `gh` | Opcional, para PR, issues y crear repositorios: https://cli.github.com |
+| `uv` | Opcional, para usar los proyectos creados con `--nuevo`: https://docs.astral.sh/uv/getting-started/installation/ |
 | `git user.name` o `user.email` | Pregunta los valores y propón los comandos que muestra el script |
 | Sesión de GitHub | Pide al usuario que ejecute `gh auth login` en su terminal y espera |
 
@@ -50,7 +51,7 @@ Ejecuta `python3 download.py`. Clona los repositorios sin modificarlos y crea la
 |---|---|
 | No se ha podido clonar | URL mal escrita, sin acceso o sin sesión: `gh auth login` y, si hace falta, `gh auth setup-git` |
 | Ya está enlazada a otro remoto | Dos repositorios con el mismo nombre: añade otro nombre de carpeta en la línea |
-| Existe pero no es un repositorio | Hay una carpeta sin git: pregunta al usuario qué es |
+| Existe, pero no tiene repositorio propio | Una carpeta sin git, quizá de una creación a medias: pregunta al usuario qué es |
 | La URL lleva un token | Quítalo de la URL. Si se ha compartido, que lo revoque en GitHub |
 
 ### 4. Verificar

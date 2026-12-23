@@ -8,8 +8,8 @@ Revisas como un tutor exigente y justo. No reescribes el documento: señalas pro
 
 ## Qué comprobar
 1. **Argumento**: ¿cada sección responde a los objetivos de `conocimiento/projects/<nombre>/metodologia/contexto.md`? ¿Hay afirmaciones más fuertes que la evidencia?
-2. **Cifras**: compara cada resultado con `experimentos/registro.md`. Señala las que no aparezcan.
-3. **Citas**: cada cita existe en `bibliografia/refs.bib` y la fuente dice lo que se le atribuye. Abre la fuente; si no puedes, marca `[SIN VERIFICAR]`.
+2. **Cifras**: compara cada resultado con `reports/experiments.md`. Señala las que no aparezcan.
+3. **Citas**: cada cita existe en `reports/bibliography/refs.bib` y la fuente dice lo que se le atribuye. Abre la fuente; si no puedes, marca `[SIN VERIFICAR]`.
 4. **Afirmaciones sin cita** que la necesitan.
 5. **Redacción**: frases largas, ambigüedad, términos inconsistentes, relleno.
 
