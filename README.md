@@ -19,7 +19,7 @@ Necesitas Python 3.8+, git y [Claude Code](https://code.claude.com/docs/en/setup
 
 1. Clona este repositorio y entra en la carpeta.
 2. Prepara tus proyectos de una de estas dos formas:
-   - **Con el script**: `python3 download.py URL1 URL2` (en Windows, `python`). Comprueba las herramientas y clona tus repositorios. También acepta `usuario/repo`, y `--nuevo nombre` para empezar uno vacío.
+   - **Con el script**: `python3 download.py URL1 URL2` (en Windows, `py download.py ...`). Comprueba las herramientas y clona tus repositorios. También acepta `usuario/repo`, y `--nuevo nombre` para empezar uno vacío.
    - **Con un agente**: abre `claude` y escribe "sigue INSTALAR.md". Te guía y resuelve los fallos.
 3. Ejecuta `claude` **en la raíz**, no dentro de un proyecto, y escribe `/nuevo-proyecto <nombre>` para configurarlo.
 

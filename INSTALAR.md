@@ -15,7 +15,7 @@ Esta guía es para el agente que prepara este espacio de trabajo en el ordenador
 ## Pasos
 
 ### 1. Comprobar
-Ejecuta `python3 download.py --comprobar` (en Windows, `python` o `py`). No cambia nada.
+Ejecuta `python3 download.py --comprobar` (en Windows, `py` o, si no existe, `python`). No cambia nada.
 
 | Falta | Qué hacer |
 |---|---|

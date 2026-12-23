@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Prepara este espacio de trabajo: comprueba herramientas y descarga proyectos.
 
-  python download.py                       comprueba todo y descarga lo de proyectos.txt
-  python download.py URL [URL ...]         descarga esos repositorios
-  python download.py --nuevo tfg           crea un proyecto vacío con su propio git
-  python download.py --comprobar           solo comprueba, no cambia nada
+  python3 download.py                      comprueba todo y descarga lo de proyectos.txt
+  python3 download.py URL [URL ...]        descarga esos repositorios
+  python3 download.py --nuevo tfg          crea un proyecto vacío con su propio git
+  python3 download.py --comprobar          solo comprueba, no cambia nada
+
+En Windows, usa py en lugar de python3.
 
 Se puede ejecutar varias veces: nunca sobrescribe ni borra nada.
 Solo necesita Python 3.8+ y git. No instala programas ni sube nada a GitHub.
@@ -73,20 +75,26 @@ def comprobar():
     return not faltan
 
 
+def ocultar(url):
+    """Tapa lo que haya antes de la @ (usuario, contraseña o token) para poder mostrar la URL."""
+    return re.sub(r"^([\w+.-]+://)?.*@", r"\1***@", url)
+
+
 def normalizar(url):
     """Acepta usuario/repo, https://..., ssh://... y git@...; rechaza lo demás."""
     if re.fullmatch(r"[A-Za-z0-9][\w-]*/[\w.-]+", url):
         return f"https://github.com/{url}"
-    if re.match(r"https://[^/@]*:[^/@]*@|https://[^/@]+@", url):
-        raise ErrorProyecto("la URL lleva un usuario o token dentro. Quítalo y usa `gh auth login`")
+    # En ssh:// el usuario solo (git@) es normal; lo que no se admite es una contraseña.
+    if re.match(r"(https|ssh)://[^/@]*:\S*@|https://[^/@]+@", url):
+        raise ErrorProyecto("la URL lleva credenciales dentro. Quítalas y usa `gh auth login` o una clave SSH")
     if re.match(r"(https://|ssh://|git@[\w.-]+:)\S+$", url):
         return url
-    raise ErrorProyecto(f"no parece un repositorio: {url}")
+    raise ErrorProyecto(f"no parece un repositorio: {ocultar(url)}")
 
 
 def validar_nombre(nombre):
     if not re.fullmatch(r"\w[\w.-]*", nombre):
-        raise ErrorProyecto(f"nombre no válido: {nombre!r} (usa letras, números, guiones y puntos)")
+        raise ErrorProyecto(f"nombre no válido: {ocultar(nombre)!r} (usa letras, números, guiones y puntos)")
     return nombre
 
 
@@ -136,7 +144,7 @@ def descargar(url, nombre=None, privadas=True):
         codigo, actual = git(carpeta, "config", "--get", "remote.origin.url")
         if codigo != 0 or not misma_url(actual, url):
             raise ErrorProyecto(
-                f"proyectos/{nombre} ya está enlazada a {actual if codigo == 0 else 'ningún remoto'}. "
+                f"proyectos/{nombre} ya está enlazada a {ocultar(actual) if codigo == 0 else 'ningún remoto'}. "
                 "Pon otro nombre de carpeta en proyectos.txt: URL otro-nombre")
         print("  ya estaba descargado; no lo actualizo (hazlo con git pull)")
     else:
@@ -204,7 +212,7 @@ def main():
             tarea()
         except (ErrorProyecto, OSError) as e:
             print(f"  [error] {e}")
-            fallos.append(etiqueta)
+            fallos.append(ocultar(etiqueta))
 
     print(f"\nListo: {len(tareas) - len(fallos)} de {len(tareas)}.")
     if fallos:

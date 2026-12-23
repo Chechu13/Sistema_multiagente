@@ -8,7 +8,7 @@ disable-model-invocation: true
 Proyecto: $ARGUMENTS (si está vacío, pregunta el nombre).
 
 ## Crear la carpeta
-Usa `download.py`, en la raíz (`python3`; en Windows, `python`):
+Usa `download.py`, en la raíz (`python3`; en Windows, `py`):
 - **Nuevo**: `python3 download.py --nuevo <nombre>`, en minúsculas y con guiones.
 - **Repositorio existente**: `python3 download.py URL [URL ...]`. Lo clona y añade `docs/contexto.md`, `docs/plan.md` y `docs/decisiones.md` sin sobrescribir. Son privados: quedan fuera de git en esta copia, sin copia en GitHub. Avísame de ello; si prefiero subirlos, añade `--subir-notas`.
 - **Carpeta que ya está en `proyectos/`**: no la crees de nuevo. Si le faltan las notas, ejecuta el script con la URL de su `origin`.
