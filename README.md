@@ -4,11 +4,14 @@ Un equipo de agentes para todos tus proyectos. Hablas con un PM que planifica y 
 
 ```
 Sistema_multiagente/     <- este repositorio (se comparte)
-├── .claude/             agentes, comandos y permisos
+├── .claude/             agentes, comandos, permisos y aviso de inicio
 ├── CLAUDE.md            reglas comunes
-├── download.py          comprueba y descarga proyectos
+├── download.py          comprueba, descarga proyectos y crea sus notas
 ├── INSTALAR.md          guía para que un agente lo configure
 ├── plantilla-proyecto/  lo que se copia en cada proyecto nuevo
+├── plantilla-conocimiento/  lo que se copia en la base de conocimiento
+├── tests/               pruebas del aviso de inicio y de las notas
+├── conocimiento/        <- ignorado por git, repositorio propio
 └── proyectos/           <- ignorado por git
     ├── tfg/             repositorio propio
     └── practica-pln/    repositorio propio
@@ -23,12 +26,32 @@ Necesitas Python 3.8+, git y [Claude Code](https://code.claude.com/docs/en/setup
    - **Con un agente**: abre `claude` y escribe "sigue INSTALAR.md". Te guía y resuelve los fallos.
 3. Ejecuta `claude` **en la raíz**, no dentro de un proyecto, y escribe `/nuevo-proyecto <nombre>` para configurarlo.
 
-Las notas que los agentes crean en un repositorio existente son privadas: no se suben. Si tienes varios repositorios, apúntalos en `proyectos.txt` (uno por línea) y ejecuta `python3 download.py` sin nada más; sirve también para montar otro ordenador.
+El script no modifica los repositorios que clona: las notas de los agentes van en `conocimiento/`. Si tienes varios repositorios, apúntalos en `proyectos.txt` (uno por línea) y ejecuta `python3 download.py` sin nada más; sirve también para montar otro ordenador.
+
+Si vienes de la versión anterior, mueve a mano tus `contexto.md`, `plan.md` y `decisiones.md` de `docs/` a `conocimiento/projects/<nombre>/` (el plan, a `tasks/`; los otros dos, a `metodologia/`), en lugar de los vacíos que crea el script.
 
 Para trabajar, di el proyecto: "vamos con el tfg". Para actualizar los agentes: `git pull` en la raíz; no toca tus proyectos.
 
+## Base de conocimiento
+`conocimiento/` guarda las notas en Markdown. Se crea sola con `download.py`.
+
+```
+conocimiento/
+├── journal/2026-W52.md     qué se ha hecho cada semana
+├── metodologia/            cómo trabajan los agentes, y plantillas de nota
+└── projects/tfg/           mismo nombre que en proyectos/
+    ├── metodologia/        contexto, decisiones y reglas del proyecto
+    ├── tasks/              plan con hitos y una nota por tarea
+    ├── research/           informes que pidas
+    └── artifacts/          PDF, presentaciones, figuras, Excel
+```
+
+Para verla en Obsidian: **Abrir carpeta como bóveda** y elige `conocimiento/`. No necesita plugins, y los agentes funcionan igual sin Obsidian.
+
+El PM apunta cada avance en su tarea y en el journal; si no hay tarea relacionada, te propone abrir una. La semana se cierra con `/cerrar-semana`, o la cierra él al ver que ya ha pasado.
+
 ## Copia de seguridad
-Lo que hay en `proyectos/` **no se sube con este repositorio**. Un proyecto solo está a salvo cuando tiene su propio repositorio en GitHub y has hecho push. No uses `git clean` con `-x` en la raíz: puede borrar los proyectos.
+Lo que hay en `proyectos/` y en `conocimiento/` **no se sube con este repositorio**. Cada proyecto, y la base de conocimiento, solo está a salvo cuando tiene su propio repositorio en GitHub y has hecho push. El de `conocimiento/`, mejor privado. No uses `git clean` con `-x` en la raíz: puede borrarlos.
 
 ## Agentes
 | Agente | Hace | No hace |
@@ -38,6 +61,7 @@ Lo que hay en `proyectos/` **no se sube con este repositorio**. Un proyecto solo
 | `developer` | Escribe, prueba y ejecuta código | Commits |
 | `revisor-codigo` | Busca errores y fugas de datos | Corregirlos |
 | `revisor-memoria` | Revisa argumento, cifras y citas | Reescribir por ti |
+| `documentalista` | Escribe informes, cierres de semana y ordena la base de conocimiento | Código ni texto de la memoria |
 | `git` | Clona repositorios; commits, ramas, push, PR, issues en cada uno | Actuar sin tu visto bueno |
 
 Parte de estos límites son instrucciones, no bloqueos. Las formas habituales de commit, push y los principales cambios en GitHub piden permiso (ver `.claude/settings.json`). Lee lo que apruebas, sobre todo **a qué repositorio va**.
@@ -48,6 +72,7 @@ Parte de estos límites son instrucciones, no bloqueos. Las formas habituales de
 - "En el tfg, implementa el baseline de un solo agente"
 - "Se me ha ocurrido añadir un cuarto agente, ¿merece la pena?"
 - "Prepárame la reunión con el tutor"
+- "Hazme un informe sobre métricas de resumen automático"
 - "Guarda esto y súbelo"
 
 ## Comandos
@@ -57,10 +82,11 @@ Parte de estos límites son instrucciones, no bloqueos. Las formas habituales de
 | `/buscar-fuentes debate multiagente en resumen automático` | Al explorar un tema |
 | `/experimento 3 agentes frente a 1 con igual presupuesto` | En cada prueba |
 | `/defensa src/orquestador.py` | Antes de entregar o de ver al tutor |
+| `/cerrar-semana` | Al acabar la semana |
 
 ## Sin PM
 Para algo rápido, `claude --agent developer` te deja hablar directamente con el desarrollador. Para usar Claude Code normal, quita la línea `"agent": "pm"` de `.claude/settings.json`.
 
 ## Ajustarlo
-- Reglas comunes en `CLAUDE.md`; cada agente en `.claude/agents/`. Si un proyecto necesita reglas propias, ponlas en su propio `CLAUDE.md`.
+- Reglas comunes en `CLAUDE.md`; cada agente en `.claude/agents/`. Si un proyecto necesita reglas propias, ponlas en `conocimiento/projects/<nombre>/metodologia/`.
 - Cada delegación gasta uso de tu plan. Si el PM delega demasiado, díselo o ajústalo en `pm.md`.

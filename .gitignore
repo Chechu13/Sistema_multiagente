@@ -2,6 +2,9 @@
 /proyectos/*
 !/proyectos/.gitkeep
 
+# Base de conocimiento personal: es su propio repositorio
+/conocimiento/
+
 # Lista personal de repositorios para download.py
 /proyectos.txt
 
