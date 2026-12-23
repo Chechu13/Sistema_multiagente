@@ -38,11 +38,12 @@ Lo que hay en `proyectos/` **no se sube con este repositorio**. Un proyecto solo
 | `developer` | Escribe, prueba y ejecuta código | Commits |
 | `revisor-codigo` | Busca errores y fugas de datos | Corregirlos |
 | `revisor-memoria` | Revisa argumento, cifras y citas | Reescribir por ti |
-| `git` | Commits, ramas, push, PR, issues en cada repositorio | Actuar sin tu visto bueno |
+| `git` | Clona repositorios; commits, ramas, push, PR, issues en cada uno | Actuar sin tu visto bueno |
 
 Parte de estos límites son instrucciones, no bloqueos. Las formas habituales de commit, push y los principales cambios en GitHub piden permiso (ver `.claude/settings.json`). Lee lo que apruebas, sobre todo **a qué repositorio va**.
 
 ## Qué decirle al PM
+- "Clona https://github.com/usuario/repo"
 - "¿Qué hago hoy? Tengo dos horas" (mira todos los proyectos)
 - "En el tfg, implementa el baseline de un solo agente"
 - "Se me ha ocurrido añadir un cuarto agente, ¿merece la pena?"
