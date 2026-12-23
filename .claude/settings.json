@@ -1,5 +1,9 @@
 {
   "agent": "pm",
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "permissions": {
     "deny": ["Read(**/.env)", "Read(**/.env.*)", "Read(!**/.env.example)"],
     "ask": [
