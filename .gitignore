@@ -1,0 +1,10 @@
+# Cada proyecto es su propio repositorio: aquí no se sube nada de ellos
+/proyectos/*
+!/proyectos/.gitkeep
+
+# Lista personal de repositorios para download.py
+/proyectos.txt
+
+.env
+.env.*
+.claude/settings.local.json
